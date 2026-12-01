@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input20.txt");
@@ -14,12 +14,12 @@ pub fn solution1() !void {
     var lo_pulses: usize = 0;
     var hi_pulses: usize = 0;
 
-    var pulses = std.ArrayList(Pulse).init(gpa);
-    defer pulses.deinit();
+    var pulses: std.ArrayList(Pulse) = .empty;
+    defer pulses.deinit(gpa);
 
     for (0..1000) |_| {
         for (mods[broadcaster].outs) |out| {
-            pulses.append(.{ .out = out, .value = 0 }) catch @panic("OOM");
+            pulses.append(gpa, .{ .out = out, .value = 0 }) catch @panic("OOM");
         }
 
         lo_pulses += mods[broadcaster].outs.len + 1;
@@ -38,7 +38,7 @@ pub fn solution1() !void {
                     if (pulse.value == 0) {
                         mod.value = if (mod.value == 0) 1 else 0;
                         for (mod.outs) |out| {
-                            pulses.append(.{ .out = out, .value = if (mod.value == 0) 0 else 1 }) catch @panic("OOM");
+                            pulses.append(gpa, .{ .out = out, .value = if (mod.value == 0) 0 else 1 }) catch @panic("OOM");
                         }
                         if (mod.value == 1) {
                             hi_pulses += mod.outs.len;
@@ -57,7 +57,7 @@ pub fn solution1() !void {
 
                     const pv: u8 = if (mod.value == mod.mask) 0 else 1;
                     for (mod.outs) |out| {
-                        pulses.append(.{ .out = out, .value = pv }) catch @panic("OOM");
+                        pulses.append(gpa, .{ .out = out, .value = pv }) catch @panic("OOM");
                     }
                     if (pv == 0) {
                         lo_pulses += mod.outs.len;
@@ -155,7 +155,7 @@ fn parse_input() ModParseResult {
         in_count: usize,
     };
 
-    var parsed_modules = std.ArrayList(ModuleParseState).init(arena);
+    var parsed_modules: std.ArrayList(ModuleParseState) = .empty;
     var parsed_map = std.StringHashMap(usize).init(arena);
 
     while (lines.next()) |l| {
@@ -177,14 +177,14 @@ fn parse_input() ModParseResult {
         }
 
         var out_it = std.mem.tokenizeSequence(u8, outs, ", ");
-        var out_list = std.ArrayList([]const u8).init(arena);
+        var out_list: std.ArrayList([]const u8) = .empty;
 
         while (out_it.next()) |out| {
-            out_list.append(out) catch @panic("OOM");
+            out_list.append(arena, out) catch @panic("OOM");
         }
 
         parsed_map.put(name, parsed_modules.items.len) catch @panic("OOM");
-        parsed_modules.append(.{
+        parsed_modules.append(arena, .{
             .name = name,
             .kind = kind,
             .outs = out_list,
@@ -197,10 +197,10 @@ fn parse_input() ModParseResult {
         for (parsed_modules.items[mi].outs.items) |out| {
             if (!parsed_map.contains(out)) {
                 parsed_map.put(out, parsed_modules.items.len) catch @panic("OOM");
-                parsed_modules.append(.{
+                parsed_modules.append(arena, .{
                     .name = out,
                     .kind = .output,
-                    .outs = std.ArrayList([]const u8).init(arena),
+                    .outs = .empty,
                     .in_count = 0,
                 }) catch @panic("OOM");
             }

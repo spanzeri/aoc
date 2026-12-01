@@ -3,7 +3,7 @@ const parse = @import("parse_utils.zig");
 
 const Point = @import("./point.zig").Point2(i32);
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input10.txt");
@@ -70,11 +70,11 @@ pub fn solution1() !void {
     std.debug.print("Solution 1: {}\n", .{ dist });
 }
 
-fn toi32(s: anytype) callconv(.Inline) i32 {
+fn toi32(s: anytype) callconv(.@"inline") i32 {
     return @as(i32, @intCast(s));
 }
 
-fn tosz(s: anytype) callconv(.Inline) usize {
+fn tosz(s: anytype) callconv(.@"inline") usize {
     return @as(usize, @intCast(s));
 }
 
@@ -84,17 +84,17 @@ pub fn solution2() !void {
     var height: usize = 0;
     var start_pos: Point = undefined;
 
-    var original_list = std.ArrayList([]u8).init(gpa);
+    var original_list: std.ArrayList([]u8) = .empty;
 
     while (lines.next()) |l| {
         if (std.mem.indexOfScalar(u8, l, 'S')) |i| {
             start_pos = Point{ .x = toi32(i), .y = toi32(height) };
         }
         height += 1;
-        try original_list.append(try gpa.dupe(u8, l));
+        try original_list.append(gpa, try gpa.dupe(u8, l));
     }
 
-    const original = try original_list.toOwnedSlice();
+    const original = try original_list.toOwnedSlice(gpa);
 
     var dir_start_0 = Direction.north;
     var dir_start_1 = Direction.north;
@@ -260,17 +260,17 @@ pub fn solution2() !void {
         }
     }
 
-    var remove = std.ArrayList(Point).init(gpa);
-    try remove.append(Point{ .x = 0, .y = 0 });
+    var remove: std.ArrayList(Point) = .empty;
+    try remove.append(gpa, Point{ .x = 0, .y = 0 });
     while (remove.items.len > 0) {
-        const p = remove.pop();
+        const p = remove.pop().?;
         map[tosz(p.y)][tosz(p.x)] = '0';
         for (SIDES) |mov| {
             const np = p.add(mov);
             if (np.x < 0 or np.y < 0 or np.x >= width * 3 or np.y >= height * 3) continue;
             const nc = map[tosz(np.y)][tosz(np.x)];
             if (nc == ' ' or nc == '.') {
-                try remove.append(np);
+                try remove.append(gpa, np);
             }
         }
     }

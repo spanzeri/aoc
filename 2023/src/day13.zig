@@ -1,29 +1,29 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input13.txt");
 
 pub fn solution1() !void {
     var lines = std.mem.splitScalar(u8, data, '\n');
-    var rows = std.ArrayList([]const u8).init(gpa);
+    var rows: std.ArrayList([]const u8) = .empty;
     var res: u32 = 0;
     while (lines.next()) |line| {
         const l = std.mem.trim(u8, line, " \r\n");
         if (l.len == 0) {
-            const map = Map.init(try rows.toOwnedSlice());
+            const map = Map.init(try rows.toOwnedSlice(gpa));
 
             res += find_reflections_1(map);
             continue;
         }
 
-        try rows.append(l);
+        try rows.append(gpa, l);
     }
 
     if (rows.items.len > 0) {
-        const map = Map.init(try rows.toOwnedSlice());
+        const map = Map.init(try rows.toOwnedSlice(gpa));
         res += find_reflections_1(map);
     }
 
@@ -32,22 +32,22 @@ pub fn solution1() !void {
 
 pub fn solution2() !void {
     var lines = std.mem.splitScalar(u8, data, '\n');
-    var rows = std.ArrayList([]const u8).init(gpa);
+    var rows: std.ArrayList([]const u8) = .empty;
     var res: u32 = 0;
     while (lines.next()) |line| {
         const l = std.mem.trim(u8, line, " \r\n");
         if (l.len == 0) {
-            const map = Map.init(try rows.toOwnedSlice());
+            const map = Map.init(try rows.toOwnedSlice(gpa));
 
             res += find_reflections_2(map);
             continue;
         }
 
-        try rows.append(l);
+        try rows.append(gpa, l);
     }
 
     if (rows.items.len > 0) {
-        const map = Map.init(try rows.toOwnedSlice());
+        const map = Map.init(try rows.toOwnedSlice(gpa));
         res += find_reflections_2(map);
     }
 

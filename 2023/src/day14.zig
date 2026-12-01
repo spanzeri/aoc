@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input14.txt");
@@ -87,18 +87,18 @@ const Map = struct {
 
     fn from_input() Map {
         var lines = parse.tokenize_non_empty_lines(data);
-        var line_list = std.ArrayList([]u8).init(gpa);
+        var line_list: std.ArrayList([]u8) = .empty;
         var w: usize = 0;
         while (lines.next()) |l| {
             const line = std.mem.trim(u8, l, " \n\r\t");
             std.debug.assert(w == 0 or w == line.len);
             w = line.len;
-            line_list.append(gpa.dupe(u8, line) catch @panic("OOM")) catch @panic("OOM");
+            line_list.append(gpa, gpa.dupe(u8, line) catch @panic("OOM")) catch @panic("OOM");
         }
 
         const h = line_list.items.len;
         return Map{
-            .data = line_list.toOwnedSlice() catch @panic("OOM"),
+            .data = line_list.toOwnedSlice(gpa) catch @panic("OOM"),
             .width = w,
             .height = h
         };

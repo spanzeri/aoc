@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input19.txt");
@@ -12,8 +12,8 @@ pub fn solution1() !void {
     var workflows = std.StringHashMap([]Rule).init(gpa);
     defer workflows.deinit();
 
-    var parts = std.ArrayList(Part).init(gpa);
-    defer parts.deinit();
+    var parts: std.ArrayList(Part) = .empty;
+    defer parts.deinit(gpa);
 
     while (lines.next()) |line| {
         const l = std.mem.trim(u8, line, " \t\r\n");
@@ -29,7 +29,7 @@ pub fn solution1() !void {
         if (l.len == 0) {
             break;
         }
-        parts.append(parse_part(l)) catch @panic("OOM");
+        parts.append(gpa, parse_part(l)) catch @panic("OOM");
     }
 
     var sum_accepted: u32 = 0;
@@ -86,15 +86,15 @@ pub fn solution2() !void {
 
     const in = workflows.get("in") orelse unreachable;
 
-    var states = std.ArrayList(State).init(gpa);
-    defer states.deinit();
-    states.append(.{ .prange = PartRange{}, .wflow = in }) catch @panic("OOM");
+    var states: std.ArrayList(State) = .empty;
+    defer states.deinit(gpa);
+    states.append(gpa, .{ .prange = PartRange{}, .wflow = in }) catch @panic("OOM");
 
-    var accepted_ranges = std.ArrayList(PartRange).init(gpa);
-    defer accepted_ranges.deinit();
+    var accepted_ranges: std.ArrayList(PartRange) = .empty;
+    defer accepted_ranges.deinit(gpa);
 
     while (states.items.len > 0) {
-        const state = states.pop();
+        const state = states.pop().?;
 
         var range = state.prange;
         const rules = state.wflow;
@@ -102,9 +102,9 @@ pub fn solution2() !void {
         for (rules) |rule| {
             if (rule.cond == .none) {
                 if (rule.dest[0] == 'A') {
-                    accepted_ranges.append(range) catch @panic("OOM");
+                    accepted_ranges.append(gpa, range) catch @panic("OOM");
                 } else if (rule.dest[0] != 'R') {
-                    states.append(.{ .prange = range, .wflow = workflows.get(rule.dest) orelse unreachable }) catch @panic("OOM");
+                    states.append(gpa, .{ .prange = range, .wflow = workflows.get(rule.dest) orelse unreachable }) catch @panic("OOM");
                 }
                 break;
             }
@@ -145,9 +145,9 @@ pub fn solution2() !void {
             const index = get_range_index(rule.category);
             if (new_range.rs[index].min <= new_range.rs[index].max) {
                 if (dst_str[0] == 'A') {
-                    accepted_ranges.append(new_range) catch @panic("OOM");
+                    accepted_ranges.append(gpa, new_range) catch @panic("OOM");
                 } else if (dst_str[0] != 'R') {
-                    states.append(.{ .prange = new_range, .wflow = workflows.get(dst_str) orelse unreachable })
+                    states.append(gpa, .{ .prange = new_range, .wflow = workflows.get(dst_str) orelse unreachable })
                     catch @panic("OOM");
                 }
             }
@@ -240,7 +240,7 @@ fn parse_worflow(line: []const u8) ParsedWorkflow {
     const name = line[0..windex];
     const wstr = line[windex+1..line.len - 1];
 
-    var rules = std.ArrayList(Rule).init(gpa);
+    var rules: std.ArrayList(Rule) = .empty;
     var rule_it = std.mem.tokenizeScalar(u8, wstr, ',');
 
     while (rule_it.next()) |rstr| {
@@ -254,13 +254,13 @@ fn parse_worflow(line: []const u8) ParsedWorkflow {
                 '<' => .{ .lt = value },
                 else => unreachable,
             };
-            rules.append(.{ .category = category, .cond = cond, .dest = deststr }) catch @panic("OOM");
+            rules.append(gpa, .{ .category = category, .cond = cond, .dest = deststr }) catch @panic("OOM");
         } else {
-            rules.append(.{ .category = 'X', .cond = .{ .none = {} }, .dest = rstr }) catch @panic("OOM");
+            rules.append(gpa, .{ .category = 'X', .cond = .{ .none = {} }, .dest = rstr }) catch @panic("OOM");
         }
     }
 
-    return .{ .name = name, .rules = rules.toOwnedSlice() catch @panic("OOM") };
+    return .{ .name = name, .rules = rules.toOwnedSlice(gpa) catch @panic("OOM") };
 }
 
 fn parse_part(line: []const u8) Part {
@@ -299,14 +299,14 @@ const Range = struct {
 
 fn merge_range(a: *std.ArrayList(Range), r: Range) void {
     if (a.items.len == 0) {
-        a.append(r) catch @panic("OOM");
+        a.append(gpa, r) catch @panic("OOM");
         return;
     }
 
     var i: usize = 0;
     for (a.items) |r2| {
         if (r.max < r2.min - 1) {
-            a.insert(i, r) catch @panic("OOM");
+            a.insert(gpa, i, r) catch @panic("OOM");
             return;
         }
 
@@ -321,17 +321,17 @@ fn merge_range(a: *std.ArrayList(Range), r: Range) void {
     }
 
     if (i == a.items.len) {
-        a.append(r) catch @panic("OOM");
+        a.append(gpa, r) catch @panic("OOM");
     }
 
     if (i == a.items.len - 1) {
         return;
     }
 
-    var after = std.ArrayList(Range).init(gpa);
-    defer after.deinit();
-    after.appendSlice(a.items[i+1..]) catch @panic("OOM");
-    a.resize(i + 1) catch @panic("OOM");
+    var after: std.ArrayList(Range) = .empty;
+    defer after.deinit(gpa);
+    after.appendSlice(gpa, a.items[i+1..]) catch @panic("OOM");
+    a.resize(gpa, i + 1) catch @panic("OOM");
 
     for (after.items) |r2| {
         merge_range(a, r2);

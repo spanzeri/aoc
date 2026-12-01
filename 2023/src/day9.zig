@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input9.txt");
@@ -49,12 +49,12 @@ pub fn solution2() !void {
         var non_zero = true;
         var count = nums.len;
 
-        var first_values = std.ArrayList(i32).init(gpa);
-        defer first_values.deinit();
+        var first_values: std.ArrayList(i32) = .empty;
+        defer first_values.deinit(gpa);
 
         while (non_zero) {
             non_zero = false;
-            first_values.append(nums[0]) catch @panic("OOM");
+            first_values.append(gpa, nums[0]) catch @panic("OOM");
             for (0..count - 1) |i| {
                 nums[i] = nums[i + 1] - nums[i];
                 if (nums[i] != 0) non_zero = true;
@@ -64,7 +64,7 @@ pub fn solution2() !void {
 
         // Extrapolation
         while (count < nums.len) : (count += 1) {
-            const first_val = first_values.pop();
+            const first_val = first_values.pop().?;
             nums[count] = first_val - nums[count - 1];
             // std.log.info(
             //     "Extrapolation for: {any} - init value: {} - extrapolation {}",
@@ -83,12 +83,12 @@ pub fn solution2() !void {
 
 fn parse_line(line: []const u8) []i32 {
     var it = std.mem.tokenizeScalar(u8, std.mem.trim(u8, line, " "), ' ');
-    var nums = std.ArrayList(i32).init(gpa);
+    var nums: std.ArrayList(i32) = .empty;
 
     while (it.next()) |token| {
-        var num = std.fmt.parseInt(i32, token, 10) catch @panic("Expected a signed integer");
-        nums.append(num) catch @panic("OOM");
+        const num = std.fmt.parseInt(i32, token, 10) catch @panic("Expected a signed integer");
+        nums.append(gpa, num) catch @panic("OOM");
     }
 
-    return nums.toOwnedSlice() catch @panic("OOM");
+    return nums.toOwnedSlice(gpa) catch @panic("OOM");
 }

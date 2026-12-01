@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input6.txt");
@@ -18,16 +18,16 @@ pub fn solution1() !void {
     var time_it = std.mem.tokenizeScalar(u8, time_line_it.next() orelse unreachable, ' ');
     var dist_it = std.mem.tokenizeScalar(u8, dist_line_it.next() orelse unreachable, ' ');
 
-    var times = std.ArrayList(u32).init(gpa);
-    defer times.deinit();
-    var dists = std.ArrayList(u32).init(gpa);
-    defer dists.deinit();
+    var times: std.ArrayList(u32) = .empty;
+    defer times.deinit(gpa);
+    var dists: std.ArrayList(u32) = .empty;
+    defer dists.deinit(gpa);
 
     while (time_it.next()) |time| {
-        try times.append(try std.fmt.parseInt(u32, time, 10));
+        try times.append(gpa, try std.fmt.parseInt(u32, time, 10));
     }
     while (dist_it.next()) |dist| {
-        try dists.append(try std.fmt.parseInt(u32, dist, 10));
+        try dists.append(gpa, try std.fmt.parseInt(u32, dist, 10));
     }
 
     std.debug.assert(times.items.len == dists.items.len);

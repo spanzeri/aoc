@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input15.txt");
@@ -89,7 +89,7 @@ fn parse_step(txt: []const u8) Instr {
 }
 
 const HashMap = struct {
-    buckets: [256]std.ArrayListUnmanaged(Pair) = .{ std.ArrayListUnmanaged(Pair){} } ** 256,
+    buckets: [256]std.ArrayList(Pair) = @splat(.empty),
     allocator: std.mem.Allocator,
 
     fn init(a: std.mem.Allocator) HashMap {

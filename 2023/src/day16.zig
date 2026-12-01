@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input16.txt");
@@ -115,7 +115,7 @@ const Map = struct {
 
     pub fn parse(s: []const u8) Map {
         var lines = std.mem.tokenizeScalar(u8, s, '\n');
-        var content = std.ArrayList([]const u8).init(gpa);
+        var content: std.ArrayList([]const u8) = .empty;
         var width: usize = 0;
         while (lines.next()) |l| {
             const line = std.mem.trim(u8, l, " \t\r\n");
@@ -129,13 +129,13 @@ const Map = struct {
                 width = line.len;
             }
 
-            content.append(line) catch @panic("Out of memory");
+            content.append(gpa, line) catch @panic("Out of memory");
         }
 
         return .{
             .width = width,
             .height = content.items.len,
-            .data = content.toOwnedSlice() catch @panic("Out of memory"),
+            .data = content.toOwnedSlice(gpa) catch @panic("Out of memory"),
         };
     }
 
@@ -173,13 +173,13 @@ fn do_solution(map: Map, start_step: Step) usize {
     var visit_map = VisitMap.init(map);
     defer visit_map.deinit();
 
-    var steps = std.ArrayList(Step).init(gpa);
-    defer steps.deinit();
+    var steps: std.ArrayList(Step) = .empty;
+    defer steps.deinit(gpa);
 
-    steps.append(start_step) catch @panic("Out of memory");
+    steps.append(gpa, start_step) catch @panic("Out of memory");
 
     while (steps.items.len != 0) {
-        const curr = steps.pop();
+        const curr = steps.pop().?;
         const tile = map.get(curr.pos) orelse continue;
 
         const index: usize = switch (tile) {
@@ -195,43 +195,43 @@ fn do_solution(map: Map, start_step: Step) usize {
         visit_map.set(curr.pos, index);
 
         switch (tile) {
-            '.' => steps.append(do_step(curr)) catch @panic("Out of memory"),
+            '.' => steps.append(gpa, do_step(curr)) catch @panic("Out of memory"),
             '|' => {
                 if (curr.dir == .east or curr.dir == .west) {
-                    steps.append(do_step(.{ .pos = curr.pos, .dir = .north })) catch @panic("Out of memory");
-                    steps.append(do_step(.{ .pos = curr.pos, .dir = .south })) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(.{ .pos = curr.pos, .dir = .north })) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(.{ .pos = curr.pos, .dir = .south })) catch @panic("Out of memory");
                 } else {
-                    steps.append(do_step(curr)) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(curr)) catch @panic("Out of memory");
                 }
             },
             '-' => {
                 if (curr.dir == .north or curr.dir == .south) {
-                    steps.append(do_step(.{ .pos = curr.pos, .dir = .east })) catch @panic("Out of memory");
-                    steps.append(do_step(.{ .pos = curr.pos, .dir = .west })) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(.{ .pos = curr.pos, .dir = .east })) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(.{ .pos = curr.pos, .dir = .west })) catch @panic("Out of memory");
                 } else {
-                    steps.append(do_step(curr)) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(curr)) catch @panic("Out of memory");
                 }
             },
             '\\' => {
                 if (curr.dir == .east) {
-                    steps.append(do_step(.{ .pos = curr.pos, .dir = .south })) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(.{ .pos = curr.pos, .dir = .south })) catch @panic("Out of memory");
                 } else if (curr.dir == .west) {
-                    steps.append(do_step(.{ .pos = curr.pos, .dir = .north })) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(.{ .pos = curr.pos, .dir = .north })) catch @panic("Out of memory");
                 } else if (curr.dir == .north) {
-                    steps.append(do_step(.{ .pos = curr.pos, .dir = .west })) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(.{ .pos = curr.pos, .dir = .west })) catch @panic("Out of memory");
                 } else if (curr.dir == .south) {
-                    steps.append(do_step(.{ .pos = curr.pos, .dir = .east })) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(.{ .pos = curr.pos, .dir = .east })) catch @panic("Out of memory");
                 }
             },
             '/' => {
                 if (curr.dir == .east) {
-                    steps.append(do_step(.{ .pos = curr.pos, .dir = .north })) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(.{ .pos = curr.pos, .dir = .north })) catch @panic("Out of memory");
                 } else if (curr.dir == .west) {
-                    steps.append(do_step(.{ .pos = curr.pos, .dir = .south })) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(.{ .pos = curr.pos, .dir = .south })) catch @panic("Out of memory");
                 } else if (curr.dir == .north) {
-                    steps.append(do_step(.{ .pos = curr.pos, .dir = .east })) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(.{ .pos = curr.pos, .dir = .east })) catch @panic("Out of memory");
                 } else if (curr.dir == .south) {
-                    steps.append(do_step(.{ .pos = curr.pos, .dir = .west })) catch @panic("Out of memory");
+                    steps.append(gpa, do_step(.{ .pos = curr.pos, .dir = .west })) catch @panic("Out of memory");
                 }
             },
             else => unreachable,

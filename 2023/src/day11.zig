@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input11.txt");
@@ -53,8 +53,8 @@ fn do_solution(times: usize) !i64 {
     var cols: usize = 0;
     var rows: usize = 0;
 
-    var galaxies = std.ArrayList(Point).init(gpa);
-    defer galaxies.deinit();
+    var galaxies: std.ArrayList(Point) = .empty;
+    defer galaxies.deinit(gpa);
 
     var non_empty_rows = std.AutoHashMap(usize, void).init(gpa);
     defer non_empty_rows.deinit();
@@ -68,7 +68,7 @@ fn do_solution(times: usize) !i64 {
         for (l, 0..) |c, i| {
             if (c == '#') {
                 const p = Point{ .x = i, .y = rows };
-                try galaxies.append(p);
+                try galaxies.append(gpa, p);
                 try non_empty_rows.put(p.y, {});
                 try non_empty_cols.put(p.x, {});
             }

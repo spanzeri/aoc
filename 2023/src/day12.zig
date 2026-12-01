@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input12.txt");
@@ -85,16 +85,17 @@ const Entry = struct {
         const springs: []u8 = gpa.dupe(u8, it.next() orelse @panic("Invalid data")) catch @panic("OOM");
         var seq_it = std.mem.tokenizeScalar(u8, it.next() orelse unreachable, ',');
 
-        var sequences = std.ArrayList(u32).init(gpa);
+        var sequences: std.ArrayList(u32) = .empty;
         while (seq_it.next()) |seq| {
             sequences.append(
+                gpa,
                 std.fmt.parseUnsigned(u32, seq, 10) catch @panic("Expected number")
             ) catch @panic("OOM");
         }
 
         return .{
             .springs = springs,
-            .sequences = sequences.toOwnedSlice() catch @panic("OOM"),
+            .sequences = sequences.toOwnedSlice(gpa) catch @panic("OOM"),
         };
     }
 };
@@ -233,7 +234,7 @@ fn test_config_bt2(entry: Entry, damaged_count: u32, map: *MappedStates) u64 {
 
     const curr_spring = entry.springs[0];
 
-    var key = .{
+    var key: MappedKey = .{
         .springs = entry.springs,
         .sequence_len = entry.sequences.len,
         .damaged_count = damaged_count,

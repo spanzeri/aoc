@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input18.txt");
@@ -126,12 +126,12 @@ const MapBuilder = struct {
     min: Point = point(-1, -1),
     max: Point = point( 1,  1),
     curr: Point = point(0, 0),
-    instrs: std.ArrayList(Instr) = std.ArrayList(Instr).init(gpa),
+    instrs: std.ArrayList(Instr) = .empty,
     w: usize = 0,
     h: usize = 0,
 
     fn add_instr(self: *Self, instr: Instr) void {
-        self.instrs.append(instr) catch @panic("Allocation failed");
+        self.instrs.append(gpa, instr) catch @panic("Allocation failed");
         const start = self.curr;
         const end = move(start, instr.dir, instr.dist);
 
@@ -146,7 +146,7 @@ const MapBuilder = struct {
     }
 
     fn deinit(self: *Self) void {
-        self.instrs.deinit();
+        self.instrs.deinit(gpa);
     }
 
     fn make_index(self: Self, p: Point) usize {
@@ -188,12 +188,12 @@ const MapBuilder = struct {
         std.debug.assert(mem[0] == '.');
         var outside: usize = 0;
 
-        var tocheck = std.ArrayList(Point).init(gpa);
-        defer tocheck.deinit();
+        var tocheck: std.ArrayList(Point) = .empty;
+        defer tocheck.deinit(gpa);
 
-        tocheck.append(self.min) catch @panic("Allocation failed");
+        tocheck.append(gpa, self.min) catch @panic("Allocation failed");
         while (tocheck.items.len > 0) {
-            const p = tocheck.pop();
+            const p = tocheck.pop().?;
             const index = self.make_index(p);
             if (mem[index] != '.') {
                 continue;
@@ -207,19 +207,19 @@ const MapBuilder = struct {
             const pd = Point.add(p, .{ .x = 0, .y = 1 });
 
             if (self.is_inside(pu) and mem[self.make_index(pu)] == '.') {
-                tocheck.append(pu) catch @panic("Allocation failed");
+                tocheck.append(gpa, pu) catch @panic("Allocation failed");
             }
 
             if (self.is_inside(pl) and mem[self.make_index(pl)] == '.') {
-                tocheck.append(pl) catch @panic("Allocation failed");
+                tocheck.append(gpa, pl) catch @panic("Allocation failed");
             }
 
             if (self.is_inside(pr) and mem[self.make_index(pr)] == '.') {
-                tocheck.append(pr) catch @panic("Allocation failed");
+                tocheck.append(gpa, pr) catch @panic("Allocation failed");
             }
 
             if (self.is_inside(pd) and mem[self.make_index(pd)] == '.') {
-                tocheck.append(pd) catch @panic("Allocation failed");
+                tocheck.append(gpa, pd) catch @panic("Allocation failed");
             }
         }
 
@@ -231,18 +231,18 @@ const MapBuilder = struct {
 
     fn count_polygon_area(self: Self) usize {
         var curr = point(0, 0);
-        var point_list = std.ArrayList(Point).init(gpa);
+        var point_list: std.ArrayList(Point) = .empty;
 
         var trench_len: i64 = 0;
-        point_list.append(curr) catch @panic("Allocation failed");
+        point_list.append(gpa, curr) catch @panic("Allocation failed");
         for (self.instrs.items) |instr| {
             const next = move(curr, instr.dir, instr.dist);
-            point_list.append(next) catch @panic("Allocation failed");
+            point_list.append(gpa, next) catch @panic("Allocation failed");
             curr = next;
             trench_len += instr.dist;
         }
 
-        const points = point_list.toOwnedSlice() catch @panic("Allocation failed");
+        const points = point_list.toOwnedSlice(gpa) catch @panic("Allocation failed");
         var area: i64 = 0;
         for (points, 0..) |p, i| {
             const next = points[(i + 1) % points.len];

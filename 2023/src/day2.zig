@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input2.txt");
@@ -29,7 +29,7 @@ fn parse_game(line: []const u8) Game {
 
     var game = Game{
         .id = gameid,
-        .sets = std.ArrayList(GameSet).init(gpa),
+        .sets = .empty,
     };
 
     var setsit = std.mem.tokenizeScalar(u8, setsstr, ';');
@@ -55,7 +55,7 @@ fn parse_game(line: []const u8) Game {
             }
         }
 
-        game.sets.append(set) catch @panic("Out of memory");
+        game.sets.append(gpa, set) catch @panic("Out of memory");
     }
 
     return game;
@@ -66,8 +66,8 @@ pub fn solution1() !void {
     var result: u32 = 0;
 
     while (lines.next()) |line| {
-        const game = parse_game(line);
-        defer game.sets.deinit();
+        var game = parse_game(line);
+        defer game.sets.deinit(gpa);
 
         const valid = blk: for (game.sets.items) |set| {
             if (set.red > 12) {
@@ -94,8 +94,8 @@ pub fn solution2() !void {
     var result: u32 = 0;
 
     while (lines.next()) |line| {
-        const game = parse_game(line);
-        defer game.sets.deinit();
+        var game = parse_game(line);
+        defer game.sets.deinit(gpa);
 
         var min_dies = GameSet{};
         for (game.sets.items) |set| {
@@ -104,7 +104,7 @@ pub fn solution2() !void {
             min_dies.blue = @max(min_dies.blue, set.blue);
         }
 
-        var power = min_dies.red * min_dies.green * min_dies.blue;
+        const power = min_dies.red * min_dies.green * min_dies.blue;
         result += power;
     }
 

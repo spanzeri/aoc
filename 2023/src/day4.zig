@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input4.txt");
@@ -18,11 +18,11 @@ pub fn solution1() !void {
         const winning = card_it.next() orelse @panic("Unexpected end of input");
         const numbers = card_it.next() orelse @panic("Unexpected end of input");
 
-        const winning_numbers = parse_number_list(gpa, winning);
-        defer winning_numbers.deinit();
+        var winning_numbers = parse_number_list(gpa, winning);
+        defer winning_numbers.deinit(gpa);
 
-        const numbers_list = parse_number_list(gpa, numbers);
-        defer numbers_list.deinit();
+        var numbers_list = parse_number_list(gpa, numbers);
+        defer numbers_list.deinit(gpa);
 
         var card_score: u32 = 0;
         for (numbers_list.items) |number| {
@@ -40,19 +40,19 @@ pub fn solution1() !void {
 }
 
 fn parse_number_list(a: std.mem.Allocator, str: []const u8) std.ArrayList(u32) {
-    var result = std.ArrayList(u32).init(a);
+    var result: std.ArrayList(u32) = .empty;
     var it = std.mem.tokenizeScalar(u8, str, ' ');
     while (it.next()) |token| {
         const number = std.fmt.parseUnsigned(u32, token, 10) catch @panic("Expected number");
-        result.append(number) catch @panic("OOM");
+        result.append(a, number) catch @panic("OOM");
     }
     return result;
 }
 
 pub fn solution2() !void {
     var lines = parse.tokenize_non_empty_lines(data);
-    var copies = std.ArrayList(u32).init(gpa);
-    defer copies.deinit();
+    var copies: std.ArrayList(u32) = .empty;
+    defer copies.deinit(gpa);
 
     var card_index: usize = 0;
     while (lines.next()) |line| {
@@ -64,17 +64,17 @@ pub fn solution2() !void {
         const winning = card_it.next() orelse @panic("Unexpected end of input");
         const numbers = card_it.next() orelse @panic("Unexpected end of input");
 
-        const winning_numbers = parse_number_list(gpa, winning);
-        defer winning_numbers.deinit();
+        var winning_numbers = parse_number_list(gpa, winning);
+        defer winning_numbers.deinit(gpa);
 
-        const numbers_list = parse_number_list(gpa, numbers);
-        defer numbers_list.deinit();
+        var numbers_list = parse_number_list(gpa, numbers);
+        defer numbers_list.deinit(gpa);
 
         if (copies.items.len <= card_index) {
-            copies.appendNTimes(1, card_index - copies.items.len + 1) catch @panic("OOM");
+            copies.appendNTimes(gpa, 1, card_index - copies.items.len + 1) catch @panic("OOM");
         }
 
-        var card_copies = copies.items[card_index];
+        const card_copies = copies.items[card_index];
         var matched_nums: u32 = 0;
         for (numbers_list.items) |number| {
             for (winning_numbers.items) |winning_number| {
@@ -87,7 +87,7 @@ pub fn solution2() !void {
         for (0..matched_nums) |i| {
             const index = card_index + i + 1;
             if (index >= copies.items.len) {
-                copies.append(1) catch @panic("OOM");
+                copies.append(gpa, 1) catch @panic("OOM");
             }
 
             copies.items[index] += card_copies;

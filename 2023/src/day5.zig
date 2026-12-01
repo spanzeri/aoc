@@ -1,13 +1,13 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input5.txt");
 
 pub fn solution1() !void {
-    const almanac = try Almanac.init(data);
+    var almanac = try Almanac.init(data);
     defer almanac.deinit();
 
     var min_location: u64 = std.math.maxInt(u64);
@@ -56,7 +56,7 @@ pub fn solution2() !void {
     std.debug.print("Solution 2: {}\n", .{ min });
 }
 
-fn process_range(src: SourceRange, ranges: []*const std.ArrayList(Almanac.Range)) u64 {
+fn process_range(src: SourceRange, ranges: []*std.ArrayList(Almanac.Range)) u64 {
     var curr = src;
     var min: u64 = std.math.maxInt(u64);
 
@@ -125,29 +125,29 @@ const Almanac = struct {
 
     fn init(text: []const u8) !Self {
          var res = Self{
-            .seeds = std.ArrayList(u64).init(gpa),
-            .seed_to_soil = std.ArrayList(Range).init(gpa),
-            .soil_to_fertilizer = std.ArrayList(Range).init(gpa),
-            .fertilizer_to_water = std.ArrayList(Range).init(gpa),
-            .water_to_light = std.ArrayList(Range).init(gpa),
-            .light_to_temperature = std.ArrayList(Range).init(gpa),
-            .temperature_to_humidity = std.ArrayList(Range).init(gpa),
-            .humidity_to_location = std.ArrayList(Range).init(gpa),
+            .seeds = .empty,
+            .seed_to_soil = .empty,
+            .soil_to_fertilizer = .empty,
+            .fertilizer_to_water = .empty,
+            .water_to_light = .empty,
+            .light_to_temperature = .empty,
+            .temperature_to_humidity = .empty,
+            .humidity_to_location = .empty,
         };
 
         res.parse(text);
         return res;
     }
 
-    fn deinit(self: Self) void {
-        self.seeds.deinit();
-        self.seed_to_soil.deinit();
-        self.soil_to_fertilizer.deinit();
-        self.fertilizer_to_water.deinit();
-        self.water_to_light.deinit();
-        self.light_to_temperature.deinit();
-        self.temperature_to_humidity.deinit();
-        self.humidity_to_location.deinit();
+    fn deinit(self: *Self) void {
+        self.seeds.deinit(gpa);
+        self.seed_to_soil.deinit(gpa);
+        self.soil_to_fertilizer.deinit(gpa);
+        self.fertilizer_to_water.deinit(gpa);
+        self.water_to_light.deinit(gpa);
+        self.light_to_temperature.deinit(gpa);
+        self.temperature_to_humidity.deinit(gpa);
+        self.humidity_to_location.deinit(gpa);
     }
 
     fn parse(self: *Self, text: []const u8) void {
@@ -177,7 +177,7 @@ const Almanac = struct {
         var seedsit = std.mem.tokenizeScalar(u8, it.next() orelse @panic("Missing seed line"), ' ');
         while (seedsit.next()) |val| {
             const seed = std.fmt.parseUnsigned(u64, val, 10) catch @panic("Not a number");
-            self.seeds.append(seed) catch @panic("OOM");
+            self.seeds.append(gpa, seed) catch @panic("OOM");
         }
     }
 
@@ -192,7 +192,7 @@ const Almanac = struct {
             const destination = std.fmt.parseUnsigned(u64, valit.next() orelse @panic("Missing source"), 10) catch @panic("Not a number");
             const source = std.fmt.parseUnsigned(u64, valit.next() orelse @panic("Missing source"), 10) catch @panic("Not a number");
             const length = std.fmt.parseUnsigned(u64, valit.next() orelse @panic("Missing source"), 10) catch @panic("Not a number");
-            section.append(.{ .source = source, .destination = destination, .length = length }) catch @panic("OOM");
+            section.append(gpa, .{ .source = source, .destination = destination, .length = length }) catch @panic("OOM");
         }
     }
 

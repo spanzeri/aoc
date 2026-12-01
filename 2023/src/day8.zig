@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input8.txt");
@@ -52,8 +52,8 @@ pub fn solution2() !void {
     var lines = std.mem.tokenizeScalar(u8, data, '\n');
 
     const instructions = std.mem.trim(u8, lines.next() orelse unreachable, " ");
-    var start_nodes = std.ArrayList([]const u8).init(gpa);
-    defer start_nodes.deinit();
+    var start_nodes: std.ArrayList([]const u8) = .empty;
+    defer start_nodes.deinit(gpa);
 
     var map = Map.init(gpa);
 
@@ -74,7 +74,7 @@ pub fn solution2() !void {
         map.put(name, .{ .name = name, .left = left, .right = right }) catch @panic("OOM");
 
         if (name[2] == 'A') {
-            start_nodes.append(name) catch @panic("OOM");
+            start_nodes.append(gpa, name) catch @panic("OOM");
         }
     }
 
@@ -83,7 +83,7 @@ pub fn solution2() !void {
     // back through the same ending node after x more steps.
     // If the input was any differnt, this solution would not work.
 
-    var periods = gpa.alloc(u128, start_nodes.items.len) catch @panic("OOM");
+    const periods = gpa.alloc(u128, start_nodes.items.len) catch @panic("OOM");
     defer gpa.free(periods);
 
     for (start_nodes.items, periods) |start_node, *period| {

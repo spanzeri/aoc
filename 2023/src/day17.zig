@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input17.txt");
@@ -11,8 +11,8 @@ pub fn solution1() !void {
     defer map.deinit();
 
     var best: u32 = std.math.maxInt(u32);
-    var tests = std.ArrayList(State).init(gpa);
-    defer tests.deinit();
+    var tests: std.ArrayList(State) = .empty;
+    defer tests.deinit(gpa);
 
     const startp = point(0, 0);
     const endp = point(@as(i32, @intCast(map.width - 1)), @as(i32, @intCast(map.height - 1)));
@@ -20,10 +20,10 @@ pub fn solution1() !void {
     var tested = Tested.init(gpa);
     defer tested.deinit();
 
-    tests.append(State{ .s = .{ .pos = startp, .dir = .initial }, .hl = 0 }) catch @panic("Allocation failed");
+    tests.append(gpa, State{ .s = .{ .pos = startp, .dir = .initial }, .hl = 0 }) catch @panic("Allocation failed");
 
     while (tests.items.len > 0) {
-        const state = tests.pop();
+        const state = tests.pop().?;
 
         if (state.hl >= best) {
             // std.log.info("Skipping as worse than best: {}\n", .{ state });
@@ -69,7 +69,7 @@ pub fn solution1() !void {
 
                 if (tile1) |t1| {
                     hl1 += t1;
-                    try tests.append(State{ .s = .{ .pos = p1, .dir = dir }, .hl = hl1 });
+                    try tests.append(gpa, State{ .s = .{ .pos = p1, .dir = dir }, .hl = hl1 });
                 }
             }
         }
@@ -83,8 +83,8 @@ pub fn solution2() !void {
     defer map.deinit();
 
     var best: u32 = std.math.maxInt(u32);
-    var tests = std.ArrayList(State).init(gpa);
-    defer tests.deinit();
+    var tests: std.ArrayList(State) = .empty;
+    defer tests.deinit(gpa);
 
     const startp = point(0, 0);
     const endp = point(@as(i32, @intCast(map.width - 1)), @as(i32, @intCast(map.height - 1)));
@@ -92,10 +92,10 @@ pub fn solution2() !void {
     var tested = Tested.init(gpa);
     defer tested.deinit();
 
-    tests.append(State{ .s = .{ .pos = startp, .dir = .initial }, .hl = 0 }) catch @panic("Allocation failed");
+    tests.append(gpa, State{ .s = .{ .pos = startp, .dir = .initial }, .hl = 0 }) catch @panic("Allocation failed");
 
     while (tests.items.len > 0) {
-        const state = tests.pop();
+        const state = tests.pop().?;
 
         if (state.hl >= best) {
             // std.log.info("Skipping as worse than best: {}\n", .{ state });
@@ -151,7 +151,7 @@ pub fn solution2() !void {
 
                 if (tile1) |t1| {
                     hl1 += t1;
-                    try tests.append(State{ .s = .{ .pos = p1, .dir = dir }, .hl = hl1 });
+                    try tests.append(gpa, State{ .s = .{ .pos = p1, .dir = dir }, .hl = hl1 });
                 }
             }
         }
@@ -220,7 +220,7 @@ const Map = struct {
         var height: usize = 0;
 
         var lines = std.mem.tokenizeScalar(u8, txt, '\n');
-        var tmp_data = std.ArrayList([]const u8).init(gpa);
+        var tmp_data: std.ArrayList([]const u8) = .empty;
         while (lines.next()) |l| {
             const line = std.mem.trim(u8, l, " \t\r");
             if (line.len == 0)
@@ -234,13 +234,13 @@ const Map = struct {
 
             height += 1;
 
-            tmp_data.append(line) catch @panic("Allocation failed");
+            tmp_data.append(gpa, line) catch @panic("Allocation failed");
         }
 
         return Map {
             .width = width,
             .height = height,
-            .data = tmp_data.toOwnedSlice() catch @panic("Allocation failed"),
+            .data = tmp_data.toOwnedSlice(gpa) catch @panic("Allocation failed"),
         };
     }
 

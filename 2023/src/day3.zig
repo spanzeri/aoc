@@ -1,7 +1,7 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input3.txt");
@@ -11,7 +11,7 @@ const Point = @import("point.zig").Point2(i32);
 const DigitMap = std.AutoHashMap(Point, u32);
 
 pub fn solution1() !void {
-    var symbol_map = std.AutoArrayHashMap(Point, u8).init(gpa);
+    var symbol_map = std.AutoArrayHashMapUnmanaged(Point, u8).empty;
     var digits_map = DigitMap.init(gpa);
 
     var lines = parse.tokenize_non_empty_lines(data);
@@ -25,7 +25,7 @@ pub fn solution1() !void {
                     digits_map.put(pos, @intCast(c - '0')) catch @panic("OOM");
                 },
                 else => {
-                    symbol_map.put(pos, c) catch @panic("OOM");
+                    symbol_map.put(gpa, pos, c) catch @panic("OOM");
                 },
             }
         }
@@ -52,7 +52,7 @@ pub fn solution1() !void {
 }
 
 pub fn solution2() !void {
-    var gear_map = std.AutoArrayHashMap(Point, u8).init(gpa);
+    var gear_map = std.AutoArrayHashMapUnmanaged(Point, u8).empty;
     var digits_map = DigitMap.init(gpa);
 
     var lines = parse.tokenize_non_empty_lines(data);
@@ -65,7 +65,7 @@ pub fn solution2() !void {
                     digits_map.put(pos, @intCast(c - '0')) catch @panic("OOM");
                 },
                 '*' => {
-                    gear_map.put(pos, c) catch @panic("OOM");
+                    gear_map.put(gpa, pos, c) catch @panic("OOM");
                 },
                 else => {},
             }
@@ -77,7 +77,7 @@ pub fn solution2() !void {
     var res: u32 = 0;
     var gear_it = gear_map.iterator();
     while (gear_it.next()) |entry| {
-        var pos = entry.key_ptr.*;
+        const pos = entry.key_ptr.*;
         const adjacent_positions: []const Point = &.{
             Point{ .x = -1, .y = -1 },
             Point{ .x =  0, .y = -1 },

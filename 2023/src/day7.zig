@@ -1,14 +1,14 @@
 const std = @import("std");
 const parse = @import("parse_utils.zig");
 
-var gpaimpl = std.heap.GeneralPurposeAllocator(.{}){};
+var gpaimpl: std.heap.DebugAllocator(.{}) = .init;
 const gpa = gpaimpl.allocator();
 
 const data = @embedFile("data/input7.txt");
 
 pub fn solution1() !void {
-    var hands = std.ArrayList(Hand).init(gpa);
-    defer hands.deinit();
+    var hands: std.ArrayList(Hand) = .empty;
+    defer hands.deinit(gpa);
 
     var lines = parse.tokenize_non_empty_lines(data);
     while (lines.next()) |line| {
@@ -19,7 +19,7 @@ pub fn solution1() !void {
         const bid_amount = std.fmt.parseInt(i64, it.next() orelse @panic("Missing bid amount"), 10) catch
             @panic("Invalid bid amount");
 
-        try hands.append(Hand.make(cards, bid_amount, find_hand_kind));
+        try hands.append(gpa, Hand.make(cards, bid_amount, find_hand_kind));
     }
 
     std.sort.insertion(Hand, hands.items, {}, compare_hand);
@@ -34,8 +34,8 @@ pub fn solution1() !void {
 }
 
 pub fn solution2() !void {
-    var hands = std.ArrayList(Hand).init(gpa);
-    defer hands.deinit();
+    var hands: std.ArrayList(Hand) = .empty;
+    defer hands.deinit(gpa);
 
     var lines = parse.tokenize_non_empty_lines(data);
     while (lines.next()) |line| {
@@ -46,7 +46,7 @@ pub fn solution2() !void {
         const bid_amount = std.fmt.parseInt(i64, it.next() orelse @panic("Missing bid amount"), 10) catch
             @panic("Invalid bid amount");
 
-        try hands.append(Hand.make(cards, bid_amount, find_hand_kind_with_jokers));
+        try hands.append(gpa, Hand.make(cards, bid_amount, find_hand_kind_with_jokers));
     }
 
     std.sort.insertion(Hand, hands.items, {}, compare_hand2);
@@ -98,7 +98,7 @@ const Hand = struct {
 };
 
 fn find_hand_kind(hand: []const u8) HandKind {
-    var counts: [13]u8 = .{ 0 } ** 13;
+    var counts: [13]u8 = @splat(0);
 
     for (hand) |card| {
         const card_value = get_card_value(card);
@@ -142,7 +142,7 @@ fn compare_hand(_: void, a: Hand, b: Hand) bool {
 }
 
 fn find_hand_kind_with_jokers(hand: []const u8) HandKind {
-    var counts: [13]u8 = .{ 0 } ** 13;
+    var counts: [13]u8 = @splat(0);
 
     for (hand) |card| {
         const card_value = get_card_value(card);
