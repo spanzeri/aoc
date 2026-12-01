@@ -1,0 +1,4 @@
+{
+    "roots": ["build.jai"],
+    "build_root": "build.jai"
+}
