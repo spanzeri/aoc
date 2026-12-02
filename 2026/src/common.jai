@@ -7,11 +7,24 @@ read_all_file_lines :: (FileName: string) -> []string {
     Content, FileOk := read_entire_file(FileName);
     assert(FileOk);
 
-    return split(Content, "\n");
+    Result := split(Content, "\n");
+    if Result[Result.count - 1] == "" {
+        return array_view(Result, 0, Result.count - 1);
+    }
+    return Result;
+}
+
+read_one_line_file :: (FileName: string) -> string {
+    Content, Ok := read_entire_file(FileName);
+    assert(Ok);
+
+    if Content[Content.count - 1] == "\n" { Content = slice(Content, 0, Content.count - 1); }
+    return Content;
 }
 
 #import "Basic";
 #import "File";
 #import "String";
 #import "Sort";
+#import "File";
 
