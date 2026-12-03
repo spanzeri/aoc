@@ -22,6 +22,13 @@ read_one_line_file :: (FileName: string) -> string {
     return Content;
 }
 
+ivec2 :: struct {
+    X, Y: int;
+}
+
+operator + :: (A: ivec2, B: ivec2) -> ivec2 { return { A.X + B.X, A.Y + B.Y }; }
+operator - :: (A: ivec2, B: ivec2) -> ivec2 { return { A.X - B.X, A.Y - B.Y }; }
+
 #import "Basic";
 #import "File";
 #import "String";
