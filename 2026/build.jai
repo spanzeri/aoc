@@ -49,10 +49,12 @@ OUTPUT_DIR :: "bin";
 
 TEMPLATE :: #string,\% DONE
 solution1 :: () {
+    scoped_timer();
     print("% - Solution 1: \%\n", 0);
 }
 
 solution2 :: () {
+    scoped_timer();
     print("% - Solution 2: \%\n", 0);
 }
 

@@ -1,4 +1,5 @@
 solution1 :: () {
+    scoped_timer();
     Map := read_all_file_lines("data/input03.txt");
 
     Res: int;
@@ -20,6 +21,7 @@ solution1 :: () {
 }
 
 solution2 :: () {
+    scoped_timer();
     Map := read_all_file_lines("data/input03.txt");
 
     is_valid :: (Pos: ivec2, Map: []string) -> bool {
