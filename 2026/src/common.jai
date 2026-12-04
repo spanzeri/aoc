@@ -29,6 +29,14 @@ ivec2 :: struct {
 operator + :: (A: ivec2, B: ivec2) -> ivec2 { return { A.X + B.X, A.Y + B.Y }; }
 operator - :: (A: ivec2, B: ivec2) -> ivec2 { return { A.X - B.X, A.Y - B.Y }; }
 
+scoped_timer :: () #expand {
+    Start := current_time_monotonic();
+    `defer {
+        ElapsedNS, Ok := to_nanoseconds(current_time_monotonic() - Start);
+        print("Took %ms\n", FormatFloat.{ value = ElapsedNS * 1.0e-6, trailing_width = 3 });
+    }
+}
+
 #import "Basic";
 #import "File";
 #import "String";

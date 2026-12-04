@@ -1,4 +1,4 @@
-DAY_NUM :: 3;
+DAY_NUM :: 4;
 OUTPUT_DIR :: "bin";
 
 #run {
