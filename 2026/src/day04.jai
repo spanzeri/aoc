@@ -18,10 +18,11 @@ solution1 :: () {
     print("Day 04 - Solution 1: %\n", Res);
 }
 
+Buff :[20000]u8= ---;
+
 does_match :: (Sub: string, Rest: string) -> bool {
     R := Rest;
-    S := copy_string(Sub);
-    defer free(S);
+    S := copy_string_to_buffer(Buff, Sub);
 
     while R.count > 0 {
         for I: 0..min(R.count, S.count) - 1 {
@@ -60,6 +61,5 @@ solution2 :: () {
     print("Day 04 - Solution 2: %\n", Best);
 }
 
-#import "String";
 #import "String";
 

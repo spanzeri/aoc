@@ -37,6 +37,12 @@ scoped_timer :: () #expand {
     }
 }
 
+copy_string_to_buffer :: (Buff: []u8, S: string) -> string {
+    assert(Buff.count >= S.count);
+    memcpy(Buff.data, S.data, S.count);
+    return string.{S.count, Buff.data};
+}
+
 #import "Basic";
 #import "File";
 #import "String";
