@@ -1,6 +1,19 @@
 main :: () {
-    solution1();
-    solution2();
+    scoped_timer("TOTAL");
+    {
+        scoped_timer("PRECOMPUTE");
+        precompute();
+    }
+
+    {
+        scoped_timer("PART 1");
+        solution1();
+    }
+
+    {
+        scoped_timer("PART 2");
+        solution2();
+    }
 }
 
 read_all_file_lines :: (FileName: string) -> []string {
@@ -29,11 +42,11 @@ ivec2 :: struct {
 operator + :: (A: ivec2, B: ivec2) -> ivec2 { return { A.X + B.X, A.Y + B.Y }; }
 operator - :: (A: ivec2, B: ivec2) -> ivec2 { return { A.X - B.X, A.Y - B.Y }; }
 
-scoped_timer :: () #expand {
+scoped_timer :: (Event: string, S := #scope_caller) #expand {
     Start := current_time_monotonic();
-    `defer {
+    defer,scope(S) {
         ElapsedNS, Ok := to_nanoseconds(current_time_monotonic() - Start);
-        print("Took %ms\n", FormatFloat.{ value = ElapsedNS * 1.0e-6, trailing_width = 3 });
+        print("[%] took: %ms\n", Event, FormatFloat.{ value = ElapsedNS * 1.0e-6, trailing_width = 3 });
     }
 }
 
@@ -80,4 +93,5 @@ parse_int :: inline (S: string) -> int, string {
 #import "String";
 #import "Sort";
 #import "File";
-
+#import "Math";
+#import "Hash_Table";

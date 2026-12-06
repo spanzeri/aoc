@@ -1,3 +1,6 @@
+precompute :: () {
+}
+
 solution1 :: () {
     Lines := read_all_file_lines("data/input01.txt");
 

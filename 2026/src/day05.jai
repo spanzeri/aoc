@@ -1,9 +1,10 @@
 // INPUT :: "[9] [*9] [/2] [1->9] [oct] [bksp]";
 INPUT :: "[1->9] [0->7] [bksp] [*6] [*9] [9] [2] [oct] [/3]";
 
-solution1 :: () {
-    scoped_timer();
+precompute :: () {
+}
 
+solution1 :: () {
     Res: [..]int;
     array_add(*Res, 0);
 
@@ -27,8 +28,6 @@ solution1 :: () {
 }
 
 solution2 :: () {
-    scoped_timer();
-
     Visited: [10_000]bool;
 
     test :: (V: int, Visited: []bool) {

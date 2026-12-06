@@ -1,4 +1,4 @@
-DAY_NUM :: 5;
+DAY_NUM :: 6;
 OUTPUT_DIR :: "bin";
 
 #run {
@@ -48,13 +48,14 @@ OUTPUT_DIR :: "bin";
 }
 
 TEMPLATE :: #string,\% DONE
+precompute :: () {
+}
+
 solution1 :: () {
-    scoped_timer();
     print("% - Solution 1: \%\n", 0);
 }
 
 solution2 :: () {
-    scoped_timer();
     print("% - Solution 2: \%\n", 0);
 }
 

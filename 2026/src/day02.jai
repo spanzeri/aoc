@@ -19,6 +19,9 @@ get_distance :: (C: u8, N: u8) -> int {
     return NIx - CIx;
 }
 
+precompute :: () {
+}
+
 solution1 :: () {
     Program := read_one_line_file("data/input02.txt");
 

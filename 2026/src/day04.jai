@@ -1,5 +1,7 @@
+precompute :: () {
+}
+
 solution1 :: () {
-    scoped_timer();
     Barcodes := read_all_file_lines("data/input04.txt");
     Res := 0;
 
@@ -40,7 +42,6 @@ does_match :: (Sub: string, Rest: string) -> bool {
 }
 
 solution2 :: () {
-    scoped_timer();
     Barcodes := read_all_file_lines("data/input04.txt");
     SB: String_Builder;
     defer reset(*SB);
