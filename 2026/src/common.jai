@@ -44,6 +44,7 @@ operator - :: inline (A: ivec2, B: ivec2) -> ivec2 { return { A.X - B.X, A.Y - B
 operator - :: inline (A: ivec2) -> ivec2 { return { -A.X, -A.Y }; }
 operator * :: inline (A: ivec2, V: int) -> ivec2 #symmetric { return { A.X * V, A.Y * V }; }
 operator / :: inline (A: ivec2, V: int) -> ivec2 { return { A.X / V, A.Y / V }; }
+operator == :: inline (A: ivec2, B: ivec2) -> bool { return A.X == B.X && A.Y == B.Y; }
 
 scoped_timer :: (Event: string, S := #scope_caller) #expand {
     Start := current_time_monotonic();
