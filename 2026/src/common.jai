@@ -92,6 +92,14 @@ parse_int :: inline (S: string) -> int, string {
     return Val, Rem;
 }
 
+table_maybe_add :: (T: *Table, K: T.Key_Type, V: T.Value_Type) -> *T.Value_Type {
+    E := table_find_pointer(T, K);
+    if E == null {
+        return table_add(T, K, V);
+    }
+    return E;
+}
+
 #import "Basic";
 #import "File";
 #import "String";
